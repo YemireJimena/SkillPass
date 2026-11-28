@@ -1,14 +1,22 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { createHash } from 'crypto';
 import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
 import { AcademicProgram } from '../academic-programs/academic-program.entity';
 import { AuthUser } from '../auth/auth-user.interface';
 import { ExamMode, SessionStatus } from '../common/enums';
-import { isDuplicateEntry, isReviewer, toPage } from '../common/helpers';
+import { isDuplicateEntry, isReviewer } from '../common/helpers';
 import { QuestionBankService } from '../question-bank/question-bank.service';
 import { QuestionLog } from '../question-logs/question-log.entity';
 import { CreateExamSessionDto } from './dto/create-exam-session.dto';
 import { ListExamSessionsQueryDto } from './dto/list-exam-sessions-query.dto';
+import { UpdateExamSessionDto } from './dto/update-exam-session.dto';
 import { ExamSession } from './exam-session.entity';
 
 @Injectable()
@@ -21,31 +29,38 @@ export class ExamSessionsService {
     private readonly questionBank: QuestionBankService
   ) {}
 
-  /** Correct answers are only included when `reveal` is true (never for an in-progress exam taker). */
+  /** Correct answers are only included when `reveal` is true (never for an exam taker mid-exam). */
   private present(session: ExamSession, program: AcademicProgram, logs: QuestionLog[], reveal: boolean) {
+    const remainingSeconds =
+      session.expiresAt && session.sessionStatus === SessionStatus.Ongoing
+        ? Math.max(0, Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000))
+        : null;
+
     return {
-      id: session.id,
+      sessionId: session.sessionId,
       userId: session.userId,
-      mode: session.mode,
-      status: session.status,
-      totalQuestions: session.totalQuestions,
-      startedAt: session.startedAt,
+      targetProgramId: session.targetProgramId,
+      examMode: session.examMode,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      sessionStatus: session.sessionStatus,
       expiresAt: session.expiresAt,
-      completedAt: session.completedAt,
-      academicProgram: {
-        id: program.id,
-        code: program.code,
-        name: program.name,
-        timeLimitMinutes: program.timeLimitMinutes,
-        passingScore: program.passingScore
+      remainingSeconds, // null for un-timed practice sessions and finished sessions
+      targetProgram: {
+        programId: program.programId,
+        programCode: program.programCode,
+        programName: program.programName,
+        cutoffScore: program.cutoffScore,
+        timeLimitMinutes: program.timeLimitMinutes
       },
       questions: [...logs]
         .sort((a, b) => a.questionIndex - b.questionIndex)
         .map((log) => ({
-          questionLogId: log.id,
+          logId: log.logId,
+          externalQuestionId: log.externalQuestionId,
           questionIndex: log.questionIndex,
           questionText: log.questionText,
-          category: log.category,
+          subjectCategory: log.subjectCategory,
           difficulty: log.difficulty,
           options: log.options,
           selectedAnswer: log.selectedAnswer,
@@ -54,21 +69,31 @@ export class ExamSessionsService {
     };
   }
 
-  async create(userId: string, dto: CreateExamSessionDto) {
-    const program = await this.programs.findOne({ where: { id: dto.academicProgramId, isActive: true } });
-    if (!program) {
-      throw new NotFoundException('Academic program not found or inactive');
+  async create(actor: AuthUser, dto: CreateExamSessionDto) {
+    // Broken Object Level Authorization guard: you cannot start a session for someone else.
+    if (dto.userId !== undefined && dto.userId !== actor.id) {
+      throw new ForbiddenException('You can only start exam sessions for yourself');
     }
 
-    if (dto.mode === ExamMode.Official) {
+    const program = await this.programs.findOne({ where: { programId: dto.targetProgramId } });
+    if (!program) {
+      throw new NotFoundException(`No academic program exists with Program ID ${dto.targetProgramId}.`);
+    }
+
+    if (dto.examMode === ExamMode.Official) {
       const open = await this.sessions.findOne({
-        where: { userId, academicProgramId: program.id, mode: ExamMode.Official, status: SessionStatus.InProgress }
+        where: {
+          userId: actor.id,
+          targetProgramId: program.programId,
+          examMode: ExamMode.Official,
+          sessionStatus: SessionStatus.Ongoing
+        }
       });
       if (open) {
-        throw new ConflictException(
-          `An official session for this program is already in progress (session ${open.id}). ` +
-            'Finalize it via POST /api/v1/exam-results before starting a new one'
-        );
+        throw new ConflictException({
+          message: 'An official session for this program is already in progress',
+          errors: [`Finalize session ${open.sessionId} (PATCH /exam-sessions/${open.sessionId}) before starting a new one.`]
+        });
       }
     }
 
@@ -81,77 +106,103 @@ export class ExamSessionsService {
 
     try {
       const { session, logs } = await this.dataSource.transaction(async (manager) => {
-        const startedAt = new Date();
+        const startTime = new Date();
+        const isOfficial = dto.examMode === ExamMode.Official;
         const createdSession = await manager.save(
           manager.create(ExamSession, {
-            userId,
-            academicProgramId: program.id,
-            mode: dto.mode,
-            status: SessionStatus.InProgress,
-            totalQuestions: questions.length,
-            startedAt,
-            expiresAt: new Date(startedAt.getTime() + program.timeLimitMinutes * 60 * 1000),
-            openOfficialKey: dto.mode === ExamMode.Official ? `${userId}:${program.id}` : null
+            userId: actor.id,
+            targetProgramId: program.programId,
+            examMode: dto.examMode,
+            sessionStatus: SessionStatus.Ongoing,
+            startTime,
+            endTime: null,
+            expiresAt: isOfficial ? new Date(startTime.getTime() + program.timeLimitMinutes * 60 * 1000) : null,
+            openOfficialKey: isOfficial ? `${actor.id}:${program.programId}` : null
           })
         );
+
+        const usedIds = new Set<string>();
         const createdLogs = await manager.save(
-          questions.map((question, index) =>
-            manager.create(QuestionLog, {
-              examSessionId: createdSession.id,
+          questions.map((question, index) => {
+            let externalQuestionId = `QTDB-${createHash('sha1').update(question.questionText).digest('hex').slice(0, 8)}`;
+            if (usedIds.has(externalQuestionId)) externalQuestionId = `${externalQuestionId}-${index}`;
+            usedIds.add(externalQuestionId);
+            return manager.create(QuestionLog, {
+              sessionId: createdSession.sessionId,
+              externalQuestionId,
               questionIndex: index,
               questionText: question.questionText,
-              category: question.category,
+              subjectCategory: question.category,
               difficulty: question.difficulty,
               correctAnswer: question.correctAnswer,
               options: question.options
-            })
-          )
+            });
+          })
         );
         return { session: createdSession, logs: createdLogs };
       });
       return this.present(session, program, logs, false);
     } catch (error) {
-      if (isDuplicateEntry(error) && dto.mode === ExamMode.Official) {
+      if (isDuplicateEntry(error) && dto.examMode === ExamMode.Official) {
         throw new ConflictException('An official session for this program is already in progress');
       }
       throw error;
     }
   }
 
-  async findAll(actor: AuthUser, query: ListExamSessionsQueryDto) {
+  findAll(actor: AuthUser, query: ListExamSessionsQueryDto) {
     const where: FindOptionsWhere<ExamSession> = {};
     if (!isReviewer(actor.role)) where.userId = actor.id;
-    if (query.status) where.status = query.status;
-    if (query.mode) where.mode = query.mode;
-
-    const [items, total] = await this.sessions.findAndCount({
-      where,
-      order: { createdAt: 'DESC' },
-      skip: (query.page - 1) * query.limit,
-      take: query.limit
-    });
-    return toPage(items, total, query.page, query.limit);
+    if (query.sessionStatus) where.sessionStatus = query.sessionStatus;
+    if (query.examMode) where.examMode = query.examMode;
+    return this.sessions.find({ where, order: { startTime: 'DESC' } });
   }
 
-  async findOne(id: string, actor: AuthUser) {
-    const session = await this.sessions.findOne({ where: { id } });
+  async findOne(id: number, actor: AuthUser) {
+    const session = await this.sessions.findOne({ where: { sessionId: id } });
     if (!session) {
-      throw new NotFoundException(`Exam session ${id} not found`);
+      throw new NotFoundException(`No active or historical exam session found with Session ID ${id}.`);
     }
     const reviewer = isReviewer(actor.role);
     if (!reviewer && session.userId !== actor.id) {
       throw new ForbiddenException('You do not have access to this exam session');
     }
-    const program = await this.programs.findOne({ where: { id: session.academicProgramId } });
-    const logs = await this.logs.find({ where: { examSessionId: id }, order: { questionIndex: 'ASC' } });
-    // Answers are revealed to reviewers, and to the owner once the session is completed.
-    return this.present(session, program, logs, reviewer || session.status === SessionStatus.Completed);
+    const program = await this.programs.findOne({ where: { programId: session.targetProgramId } });
+    const logs = await this.logs.find({ where: { sessionId: id }, order: { questionIndex: 'ASC' } });
+    // Answers are revealed to reviewers, and to the owner once the session is Completed.
+    return this.present(session, program, logs, reviewer || session.sessionStatus === SessionStatus.Completed);
   }
 
-  async remove(id: string) {
-    const session = await this.sessions.findOne({ where: { id } });
+  /** PATCH: mark the session Completed. The server records EndTime. */
+  update(id: number, _dto: UpdateExamSessionDto, actor: AuthUser) {
+    return this.dataSource.transaction(async (manager) => {
+      const session = await manager.findOne(ExamSession, {
+        where: { sessionId: id },
+        lock: { mode: 'pessimistic_write' }
+      });
+      if (!session) {
+        throw new NotFoundException(`No active or historical exam session found with Session ID ${id}.`);
+      }
+      if (!isReviewer(actor.role) && session.userId !== actor.id) {
+        throw new ForbiddenException('You do not have access to this exam session');
+      }
+      if (session.sessionStatus === SessionStatus.Completed) {
+        throw new BadRequestException({
+          message: 'Invalid status transition',
+          errors: [`Cannot update session status: Session is already marked as 'Completed'.`]
+        });
+      }
+      session.sessionStatus = SessionStatus.Completed;
+      session.endTime = new Date();
+      session.openOfficialKey = null; // frees the "one open official session" slot
+      return manager.save(session);
+    });
+  }
+
+  async remove(id: number) {
+    const session = await this.sessions.findOne({ where: { sessionId: id } });
     if (!session) {
-      throw new NotFoundException(`Exam session ${id} not found`);
+      throw new NotFoundException(`No exam session exists with Session ID ${id}.`);
     }
     await this.sessions.remove(session); // question logs and the result are deleted by cascade
   }

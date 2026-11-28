@@ -1,68 +1,59 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn
-} from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { QualificationStatus } from '../common/enums';
 import { decimalTransformer } from '../common/transformers';
 import { ExamSession } from '../exam-sessions/exam-session.entity';
 import { User } from '../users/user.entity';
 
+// Column names follow the Lab 4 data dictionary (Exam Result table).
 @Entity('exam_results')
 export class ExamResult {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn('increment', { name: 'ResultID' })
+  resultId: number;
 
-  @Column({ name: 'exam_session_id', type: 'varchar', length: 36 })
-  examSessionId: string;
+  // One result per session (UNIQUE) - the example used in Lab 4, question 5.
+  @Column({ name: 'SessionID', type: 'int' })
+  sessionId: number;
 
   @OneToOne(() => ExamSession, (session) => session.result, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'exam_session_id' })
+  @JoinColumn({ name: 'SessionID' })
   examSession: ExamSession;
 
-  @Column({ name: 'user_id', type: 'varchar', length: 36 })
-  userId: string;
+  /** Number of correct answers. */
+  @Column({ name: 'TotalScore', type: 'int' })
+  totalScore: number;
 
-  @ManyToOne(() => User, (user) => user.examResults, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'user_id' })
-  user: User;
+  @Column({ name: 'PercentageScore', type: 'decimal', precision: 5, scale: 2, transformer: decimalTransformer })
+  percentageScore: number;
 
-  @Column({ name: 'total_questions', type: 'smallint' })
-  totalQuestions: number;
-
-  @Column({ name: 'answered_questions', type: 'smallint' })
-  answeredQuestions: number;
-
-  @Column({ name: 'correct_answers', type: 'smallint' })
-  correctAnswers: number;
-
-  @Column({ name: 'score_percentage', type: 'decimal', precision: 5, scale: 2, transformer: decimalTransformer })
-  scorePercentage: number;
-
-  @Column({ name: 'passing_score', type: 'decimal', precision: 5, scale: 2, transformer: decimalTransformer })
-  passingScore: number;
-
-  @Column({ name: 'qualification_status', type: 'enum', enum: QualificationStatus })
+  /** Qualified | NotQualified | PracticeOnly */
+  @Column({ name: 'QualificationStatus', type: 'varchar', length: 15 })
   qualificationStatus: QualificationStatus;
 
-  @Column({ name: 'evaluator_id', type: 'varchar', length: 36, nullable: true })
-  evaluatorId: string | null;
+  @CreateDateColumn({ name: 'DateEvaluated', type: 'timestamp', precision: 3 })
+  dateEvaluated: Date;
+
+  // The fields below are not in the Lab 4 dictionary.
+  @Column({ name: 'TotalQuestions', type: 'smallint' })
+  totalQuestions: number;
+
+  @Column({ name: 'AnsweredQuestions', type: 'smallint' })
+  answeredQuestions: number;
+
+  /** The program's cutoff at the time of evaluation (snapshot, so later edits do not rewrite history). */
+  @Column({ name: 'PassingScore', type: 'decimal', precision: 5, scale: 2, transformer: decimalTransformer })
+  passingScore: number;
+
+  /** HMAC-SHA256 credential code for Official results; used by GET /verify/:hash. */
+  @Column({ name: 'VerificationHash', type: 'varchar', length: 64, nullable: true, unique: true })
+  verificationHash: string | null;
+
+  @Column({ name: 'EvaluatorID', type: 'int', nullable: true })
+  evaluatorId: number | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'evaluator_id' })
+  @JoinColumn({ name: 'EvaluatorID' })
   evaluator: User | null;
 
-  @Column({ name: 'evaluator_remarks', type: 'text', nullable: true })
+  @Column({ name: 'EvaluatorRemarks', type: 'text', nullable: true })
   evaluatorRemarks: string | null;
-
-  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 3 })
-  updatedAt: Date;
 }

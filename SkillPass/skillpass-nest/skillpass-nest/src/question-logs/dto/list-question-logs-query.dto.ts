@@ -1,8 +1,9 @@
-import { IsOptional, IsUUID } from 'class-validator';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional } from 'class-validator';
 
-export class ListQuestionLogsQueryDto extends PaginationQueryDto {
+export class ListQuestionLogsQueryDto {
   @IsOptional()
-  @IsUUID()
-  examSessionId?: string;
+  @Type(() => Number)
+  @IsInt()
+  sessionId?: number;
 }

@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
 import { Repository } from 'typeorm';
 import { AcademicProgram } from './academic-programs/academic-program.entity';
-import { Difficulty, Role } from './common/enums';
+import { Role } from './common/enums';
 import { User } from './users/user.entity';
 
 /** On startup: creates the first admin and the starter programs if they do not exist yet. */
@@ -24,25 +24,24 @@ export class SeedService implements OnApplicationBootstrap {
   }
 
   private async seedAdmin() {
-    const email = String(this.config.get('ADMIN_EMAIL', '')).trim().toLowerCase();
+    const emailAddress = String(this.config.get('ADMIN_EMAIL', '')).trim().toLowerCase();
     const password = String(this.config.get('ADMIN_PASSWORD', ''));
-    if (!email || password.length < 8) {
+    if (!emailAddress || password.length < 8) {
       this.logger.warn('ADMIN_EMAIL / ADMIN_PASSWORD (min 8 chars) not set; skipping admin seeding');
       return;
     }
-    if (await this.users.findOne({ where: { email } })) {
+    if (await this.users.findOne({ where: { emailAddress } })) {
       return;
     }
     await this.users.save(
       this.users.create({
-        email,
+        fullName: 'System Administrator',
+        emailAddress,
         passwordHash: await bcrypt.hash(password, Number(this.config.get('BCRYPT_SALT_ROUNDS', 10))),
-        firstName: 'System',
-        lastName: 'Administrator',
-        role: Role.Admin
+        userRole: Role.Admin
       })
     );
-    this.logger.log(`Admin account created: ${email}`);
+    this.logger.log(`Admin account created: ${emailAddress}`);
   }
 
   private async seedPrograms() {
@@ -50,11 +49,10 @@ export class SeedService implements OnApplicationBootstrap {
       return;
     }
     await this.programs.save([
-      this.programs.create({ code: 'GEN-101', name: 'General Knowledge Placement', description: 'Broad general knowledge placement exam.', questionBankCategory: 9, difficulty: Difficulty.Easy, questionCount: 10, timeLimitMinutes: 20, passingScore: 60 }),
-      this.programs.create({ code: 'SCI-101', name: 'Science and Nature Placement', description: 'Foundational science and nature competency.', questionBankCategory: 17, difficulty: Difficulty.Medium, questionCount: 10, timeLimitMinutes: 20, passingScore: 60 }),
-      this.programs.create({ code: 'CS-101', name: 'Computer Science Placement', description: 'Introductory computing competency assessment.', questionBankCategory: 18, difficulty: Difficulty.Medium, questionCount: 10, timeLimitMinutes: 20, passingScore: 70 }),
-      this.programs.create({ code: 'MATH-101', name: 'Mathematics Placement', description: 'Foundational mathematics competency assessment.', questionBankCategory: 19, difficulty: Difficulty.Medium, questionCount: 10, timeLimitMinutes: 25, passingScore: 70 })
+      this.programs.create({ programCode: 'BSIT', programName: 'Bachelor of Science in Information Technology', cutoffScore: 75, questionBankCategory: 18, questionCount: 10, timeLimitMinutes: 30 }),
+      this.programs.create({ programCode: 'BSCS', programName: 'Bachelor of Science in Computer Science', cutoffScore: 80, questionBankCategory: 18, questionCount: 10, timeLimitMinutes: 30 }),
+      this.programs.create({ programCode: 'GENED', programName: 'General Education Placement', cutoffScore: 60, questionBankCategory: 9, difficulty: 'easy', questionCount: 10, timeLimitMinutes: 20 })
     ]);
-    this.logger.log('Seeded 4 starter academic programs');
+    this.logger.log('Seeded 3 starter academic programs (BSIT, BSCS, GENED)');
   }
 }

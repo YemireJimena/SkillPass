@@ -1,13 +1,12 @@
 import { IsEnum, IsOptional } from 'class-validator';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { ExamMode, SessionStatus } from '../../common/enums';
 
-export class ListExamSessionsQueryDto extends PaginationQueryDto {
+export class ListExamSessionsQueryDto {
   @IsOptional()
   @IsEnum(SessionStatus)
-  status?: SessionStatus;
+  sessionStatus?: SessionStatus;
 
   @IsOptional()
   @IsEnum(ExamMode)
-  mode?: ExamMode;
+  examMode?: ExamMode;
 }

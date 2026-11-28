@@ -1,100 +1,110 @@
 # SkillPass Backend
 
-Skills-placement exam API. **NestJS + TypeORM + MySQL + JWT.**
+**Skill Pass: Dual-Mode Competency Assessment and Academic Placement Examination System.**
+Backend REST API built with **NestJS + TypeORM + MySQL + JWT**.
 
-Applicants take practice or official exams drawn from Open Trivia DB; evaluators and admins review results.
+Applicants take an un-timed **Practice** exam or a timed **Official** exam. Questions come from Open Trivia DB in random order, correct answers stay on the server, and scoring is automatic. Evaluators review results; official results get a verification code that anyone can check.
+
+## Tech stack
+NestJS 10 - TypeORM 0.3 - MySQL/MariaDB (XAMPP) - JWT (`@nestjs/jwt`) - bcryptjs - class-validator - Postman
 
 ## Requirements to run it
-| Tool | Why | Notes |
-|---|---|---|
-| Node.js 18 or newer (LTS recommended) | runs the app | check with `node -v` |
-| XAMPP (MySQL/MariaDB) | the database | only **MySQL** needs to be started |
-| Internet connection | `npm install`, and the exam questions come from opentdb.com | |
-| Postman (optional) | testing | import `SkillPass.postman_collection.json` |
+| Tool | Why |
+|---|---|
+| Node.js 18 or newer (`node -v`) | runs the app |
+| XAMPP - start **MySQL** only | the database |
+| Internet | `npm install`, and exam questions come from opentdb.com |
+| Postman (optional) | import `SkillPass.postman_collection.json` |
 
-## Setup (5 steps)
-1. **Start MySQL** in the XAMPP Control Panel.
-2. Open a terminal in this folder (the one containing `package.json`) and run:
-   ```
-   npm install
-   ```
-3. Create your settings file. Windows: `copy .env.example .env` - macOS/Linux: `cp .env.example .env`.
-   The defaults match XAMPP (user `root`, empty password, port 3306). Change `DB_PASSWORD` / `DB_PORT` only if yours differ.
-4. Start the server:
-   ```
-   npm run start:dev
-   ```
-5. Done. On first start the app automatically:
-   - creates the `skillpass_db` database and all tables (TypeORM entities),
-   - creates the admin account (`admin@skillpass.local` / `Admin12345` from `.env`),
-   - adds 4 starter academic programs.
+## Run it locally
+1. Start **MySQL** in the XAMPP Control Panel.
+2. In this folder (where `package.json` is): `npm install`
+3. Create your settings file - Windows: `copy .env.example .env` - macOS/Linux: `cp .env.example .env`
+   (Defaults match XAMPP: user `root`, empty password, port 3306.)
+4. `npm run start:dev`
+5. First start automatically creates the `skillpass_db` database and all tables, the admin account (`admin@skillpass.local` / `Admin12345`, set in `.env`) and 3 starter programs (BSIT, BSCS, GENED).
 
-API base URL: `http://localhost:3000/api/v1` - quick check: `GET /api/v1/health`.
+API base URL: `http://localhost:3000/api/v1` - check it with `GET /api/v1/health`.
 
-## Troubleshooting
+### Troubleshooting
 | Message | Fix |
 |---|---|
 | `Cannot connect to MySQL (ECONNREFUSED)` | MySQL is not started in XAMPP, or `DB_PORT` is wrong |
-| `Access denied for user 'root'` | `DB_PASSWORD` in `.env` does not match your MySQL root password |
-| `JWT_SECRET must be set ... 32 characters` | you skipped step 3 (no `.env` file) |
+| `Access denied for user 'root'` | `DB_PASSWORD` in `.env` is wrong |
+| `JWT_SECRET must be set ... 32 characters` | you skipped step 3 (no `.env`) |
 | `Port 3000 is already in use` | change `PORT` in `.env` |
-| `fetch failed` / 502 when starting an exam | no internet, or opentdb.com is rate-limiting - retry after a few seconds |
+| 502/503 when starting an exam | no internet, or opentdb.com is rate-limiting - retry in a few seconds |
+| Table errors after upgrading from an older version | drop the `skillpass_db` database in phpMyAdmin and start again |
 
 ## Roles
-- **Applicant** - self-registers; takes exams; sees only their own data.
-- **Evaluator** - views all sessions/results; finalizes sessions; edits result remarks.
-- **Admin** - everything, including managing users and programs, and deleting records.
+- **Applicant** - registers publicly; takes exams; sees only their own data.
+- **Evaluator** - views all sessions/results, searches results by status or applicant, edits remarks.
+- **Admin** - everything, including managing users and programs.
 
-## Endpoints (29) - base `/api/v1`
-`Auth` column: Public = no token, Any = any logged-in user. Send `Authorization: Bearer <accessToken>`.
+## Endpoints (31) - base `/api/v1`
+Authentication: `Authorization: Bearer <accessToken>`. "Public" = no token needed.
 
-| # | Method | Path | Auth | Description |
+| # | Method | Path | Access | Description |
 |---|---|---|---|---|
 | 1 | GET | /health | Public | Server + database check |
-| 2 | POST | /auth/register | Public | Sign up (always an Applicant) |
-| 3 | POST | /auth/login | Public | Login, returns JWT |
-| 4 | GET | /auth/me | Any | Current user |
-| 5 | POST | /users | Admin | Create a user with any role |
-| 6 | GET | /users | Admin | List users (`?role=&page=&limit=`) |
-| 7 | GET | /users/:id | Admin or self | Get one user |
-| 8 | PATCH | /users/:id | Admin or self | Update user (only Admin can change role) |
-| 9 | DELETE | /users/:id | Admin | Delete user |
-| 10 | POST | /academic-programs | Admin | Create program |
-| 11 | GET | /academic-programs | Any | List programs (non-admins see active only) |
-| 12 | GET | /academic-programs/:id | Any | Get one program |
-| 13 | PATCH | /academic-programs/:id | Admin | Update program |
-| 14 | DELETE | /academic-programs/:id | Admin | Delete program (409 if exams use it) |
-| 15 | POST | /exam-sessions | Applicant | Start a practice/official exam; returns the questions |
-| 16 | GET | /exam-sessions | Any | List sessions (own, or all for reviewers) |
-| 17 | GET | /exam-sessions/:id | Owner/reviewer | One session with its questions |
-| 18 | DELETE | /exam-sessions/:id | Admin | Delete session (cascades) |
-| 19 | POST | /question-logs | Applicant | Answer a question |
-| 20 | GET | /question-logs | Any | List answers (`?examSessionId=`) |
-| 21 | GET | /question-logs/:id | Owner/reviewer | One answer |
-| 22 | PATCH | /question-logs/:id | Applicant | Change an answer (practice mode only) |
-| 23 | DELETE | /question-logs/:id | Admin | Delete an answer record |
-| 24 | POST | /exam-results | Any | Finalize a session and compute the score |
-| 25 | GET | /exam-results | Any | List results (own, or all for reviewers) |
-| 26 | GET | /exam-results/:id | Owner/reviewer | One result |
-| 27 | PATCH | /exam-results/:id | Evaluator, Admin | Add/update evaluator remarks |
-| 28 | DELETE | /exam-results/:id | Admin | Delete a result |
+| 2 | POST | /auth/login | Public | Log in, returns JWT (rate limited) |
+| 3 | GET | /auth/me | Authenticated | Current user |
+| 4 | POST | /users | Public | Register an Applicant (Admin token needed to create Evaluator/Admin) |
+| 5 | GET | /users | Admin | List users (`?userRole=`) |
+| 6 | GET | /users/{id} | Admin or self | Get a profile |
+| 7 | PATCH | /users/{id} | Admin or self | Update profile fields (only Admin changes role) |
+| 8 | DELETE | /users/{id} | Admin | Deactivate the account |
+| 9 | GET | /academic-programs | Public | List programs with cutoff scores |
+| 10 | GET | /academic-programs/{id} | Public | One program |
+| 11 | POST | /academic-programs | Admin | Create a program |
+| 12 | PUT | /academic-programs/{id} | Admin | Replace a program completely |
+| 13 | PATCH | /academic-programs/{id} | Admin | Update some fields |
+| 14 | DELETE | /academic-programs/{id} | Admin | Delete (409 if exams use it) |
+| 15 | POST | /exam-sessions | Applicant | Start a Practice/Official session, returns the questions |
+| 16 | GET | /exam-sessions | Authenticated | List sessions (own; all for Evaluator/Admin) |
+| 17 | GET | /exam-sessions/{id} | Owner/reviewer | Session, questions and remaining timer |
+| 18 | PATCH | /exam-sessions/{id} | Owner/reviewer | Mark the session Completed |
+| 19 | DELETE | /exam-sessions/{id} | Admin | Delete a session (cascades) |
+| 20 | POST | /question-logs | Applicant | Record an answer |
+| 21 | GET | /question-logs | Authenticated | List answers (`?sessionId=`) |
+| 22 | GET | /question-logs/{id} | Owner/reviewer | One answer |
+| 23 | PATCH | /question-logs/{id} | Applicant | Change an answer (Practice only) |
+| 24 | DELETE | /question-logs/{id} | Admin | Delete an answer record |
+| 25 | POST | /exam-results | Authenticated | Calculate and store the result |
+| 26 | GET | /exam-results | Evaluator, Admin | Search results (`?status=Qualified&userId=`) |
+| 27 | GET | /exam-results/mine | Authenticated | Your own results |
+| 28 | GET | /exam-results/{id} | Owner/reviewer | One result with category breakdown |
+| 29 | PATCH | /exam-results/{id} | Evaluator, Admin | Add/update evaluator remarks |
+| 30 | DELETE | /exam-results/{id} | Admin | Delete a result |
+| 31 | GET | /verify/{hash} | Public | Verify an official credential |
 
-Typical flow: register -> login -> `POST /exam-sessions` -> `POST /question-logs` for each question -> `POST /exam-results`.
-Practice mode gives instant feedback per answer; official mode does not and locks each answer once given.
-Qualification: `qualified` / `notQualified` (official) or `practiceOnly`.
-Rule: one open *official* session per user per program (409 otherwise).
+Typical flow: register (`POST /users`) -> login -> `POST /exam-sessions` -> `POST /question-logs` per question -> `POST /exam-results` -> (official) `GET /verify/{verificationHash}`.
 
-## Database (TypeORM entities)
-`users` 1-N `exam_sessions` N-1 `academic_programs`; `exam_sessions` 1-N `question_logs`; `exam_sessions` 1-1 `exam_results`; `users` 1-N `exam_results` (also as evaluator).
-UUID primary keys, foreign keys with RESTRICT/CASCADE/SET NULL, unique constraints on email, program code/name, and (session, question index).
+Errors always use the Lab 5 format: `{ "success": false, "statusCode": 409, "message": "...", "errors": ["..."], "timestamp": "..." }`.
+
+## Database (TypeORM entities; MySQL)
+`users` 1-N `exam_sessions` N-1 `academic_programs` - `exam_sessions` 1-N `question_logs` - `exam_sessions` 1-1 `exam_results` - `users` 1-N `exam_results` (as evaluator).
+Primary keys are INT auto-increment. Foreign keys use RESTRICT, CASCADE or SET NULL. UNIQUE: email, program code and name, one result per session, one question per session, verification hash.
+
+### Data dictionary (as implemented)
+Columns marked * are additions to the Lab 4 dictionary.
+
+**users** - UserID INT PK - FullName VARCHAR(100) - EmailAddress VARCHAR(100) UNIQUE - PasswordHash* VARCHAR(255) - UserRole VARCHAR(20) - IsActive* BOOLEAN - DateCreated TIMESTAMP
+**academic_programs** - ProgramID INT PK - ProgramCode VARCHAR(10) UNIQUE - ProgramName VARCHAR(100) UNIQUE - CutOffScore DECIMAL(5,2) - QuestionBankCategory* INT - Difficulty* VARCHAR(10) - QuestionCount* SMALLINT - TimeLimitMinutes* SMALLINT
+**exam_sessions** - SessionID INT PK - UserID INT FK - TargetProgramID INT FK - ExamMode VARCHAR(15) - StartTime DATETIME - EndTime DATETIME - SessionStatus VARCHAR(15) - ExpiresAt* DATETIME - OpenOfficialKey* VARCHAR(80) UNIQUE
+**exam_results** - ResultID INT PK - SessionID INT FK UNIQUE - TotalScore INT - PercentageScore DECIMAL(5,2) - QualificationStatus VARCHAR(15) - DateEvaluated TIMESTAMP - TotalQuestions* - AnsweredQuestions* - PassingScore* DECIMAL(5,2) - VerificationHash* VARCHAR(64) UNIQUE - EvaluatorID* INT FK - EvaluatorRemarks* TEXT
+**question_logs** - LogID INT PK - SessionID INT FK - ExternalQuestionID VARCHAR(50) - SubjectCategory VARCHAR(150) - SelectedAnswer TEXT - CorrectAnswer TEXT - IsCorrect BOOLEAN - QuestionIndex* - QuestionText* - Difficulty* - Options* JSON - AnsweredAt*
+
+## Security
+Password hashing (bcrypt) - JWT with user id and role, expiry 1 h - role-based access (401 without/invalid token, 403 wrong role) - owner checks against Broken Object Level Authorization - input validation (whitelist, unknown fields rejected) and parameterized queries via TypeORM - login rate limit (HTTP 429) - HTTPS is a deployment setting (not enabled on localhost).
+
+## Design decisions that differ from the Lab 5 examples (on purpose)
+- The **server calculates** `isCorrect`, `TotalScore`, `PercentageScore` and `QualificationStatus` from the stored answers. Letting the client send them would let anyone submit a perfect score.
+- `POST /exam-sessions` takes the user from the JWT; a `userId` in the body is accepted only if it is your own.
+- In Practice mode the correct answer is returned after each answer; in Official mode it is never revealed until the session is Completed.
+- Practice sessions are un-timed; only Official sessions have a timer (`remainingSeconds` in `GET /exam-sessions/{id}`).
+- `DELETE /users/{id}` deactivates the account so exam history is kept.
+- Not implemented (future work): e-mail notification of results and a Proctor role.
 
 ## Exporting the SQL database (deliverable)
-phpMyAdmin -> click `skillpass_db` -> **Export** -> *Quick* -> *SQL* -> **Export**. Do this after running the Postman collection so it contains sample data.
-
-## Sharing this project (Google Drive / GitHub)
-**Do not upload `node_modules`** (hundreds of MB) or `.env` (your secrets/password). The receiver recreates both.
-1. Delete the `node_modules` and `dist` folders (or zip without them).
-2. Make sure `.env.example` is included and your personal `.env` is not.
-3. Zip the project folder, upload the zip to Drive, and set sharing to "Anyone with the link - Viewer".
-4. Send the link plus: *"Install Node.js 18+ and XAMPP, start MySQL, then follow Setup in README.md."*
-Better: push to GitHub (the included `.gitignore` already excludes `node_modules`, `dist` and `.env`).
+phpMyAdmin -> `skillpass_db` -> **Export** -> *Quick* -> *SQL* -> **Export**. Run the Postman collection first so the export contains sample data.

@@ -1,55 +1,39 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  OneToMany,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn
-} from 'typeorm';
-import { Difficulty } from '../common/enums';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { decimalTransformer } from '../common/transformers';
 import { ExamSession } from '../exam-sessions/exam-session.entity';
 
+// Column names follow the Lab 4 data dictionary (Academic Program table).
 @Entity('academic_programs')
 export class AcademicProgram {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn('increment', { name: 'ProgramID' })
+  programId: number;
 
-  @Column({ type: 'varchar', length: 30, unique: true })
-  code: string;
+  @Column({ name: 'ProgramCode', type: 'varchar', length: 10, unique: true })
+  programCode: string;
 
-  @Column({ type: 'varchar', length: 150, unique: true })
-  name: string;
+  @Column({ name: 'ProgramName', type: 'varchar', length: 100, unique: true })
+  programName: string;
 
-  @Column({ type: 'text', nullable: true })
-  description: string | null;
+  @Column({ name: 'CutOffScore', type: 'decimal', precision: 5, scale: 2, transformer: decimalTransformer })
+  cutoffScore: number;
 
+  // The fields below are not in the Lab 4 dictionary; they tell the app which questions to fetch
+  // for the program. They have defaults, so the Lab 5 request body (code, name, cutoff) is enough.
   /** Open Trivia DB category id (9-32). */
-  @Column({ name: 'question_bank_category', type: 'int' })
+  @Column({ name: 'QuestionBankCategory', type: 'int', default: 9 })
   questionBankCategory: number;
 
-  /** null = mixed difficulty */
-  @Column({ type: 'enum', enum: Difficulty, nullable: true })
-  difficulty: Difficulty | null;
+  /** easy | medium | hard; null = mixed difficulty */
+  @Column({ name: 'Difficulty', type: 'varchar', length: 10, nullable: true })
+  difficulty: string | null;
 
-  @Column({ name: 'question_count', type: 'smallint', default: 10 })
+  @Column({ name: 'QuestionCount', type: 'smallint', default: 10 })
   questionCount: number;
 
-  @Column({ name: 'time_limit_minutes', type: 'smallint', default: 30 })
+  /** Time limit applied to OFFICIAL sessions. */
+  @Column({ name: 'TimeLimitMinutes', type: 'smallint', default: 30 })
   timeLimitMinutes: number;
 
-  @Column({ name: 'passing_score', type: 'decimal', precision: 5, scale: 2, default: 60, transformer: decimalTransformer })
-  passingScore: number;
-
-  @Column({ name: 'is_active', type: 'boolean', default: true })
-  isActive: boolean;
-
-  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 3 })
-  updatedAt: Date;
-
-  @OneToMany(() => ExamSession, (session) => session.academicProgram)
+  @OneToMany(() => ExamSession, (session) => session.targetProgram)
   examSessions: ExamSession[];
 }

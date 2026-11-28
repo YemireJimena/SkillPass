@@ -1,11 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { Role } from '../common/enums';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
 export class AuthService {
@@ -18,18 +16,21 @@ export class AuthService {
     private readonly config: ConfigService
   ) {}
 
-  register(dto: RegisterDto) {
-    return this.usersService.create({ ...dto, role: Role.Applicant });
-  }
-
   async login(dto: LoginDto) {
-    const user = await this.usersService.findByEmailWithPassword(dto.email);
+    const user = await this.usersService.findByEmailWithPassword(dto.emailAddress);
     const matches = await bcrypt.compare(dto.password, user ? user.passwordHash : this.dummyHash);
     if (!user || !matches) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    if (!user.isActive) {
+      throw new ForbiddenException('This account has been deactivated');
+    }
 
-    const accessToken = await this.jwtService.signAsync({ email: user.email, role: user.role }, { subject: user.id });
+    // The JWT carries the user id (subject) and role, signed with the secret key.
+    const accessToken = await this.jwtService.signAsync(
+      { email: user.emailAddress, role: user.userRole },
+      { subject: String(user.userId) }
+    );
     return {
       accessToken,
       tokenType: 'Bearer',

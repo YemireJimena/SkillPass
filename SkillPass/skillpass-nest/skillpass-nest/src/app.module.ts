@@ -5,7 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AcademicProgram } from './academic-programs/academic-program.entity';
 import { AcademicProgramsModule } from './academic-programs/academic-programs.module';
 import { AuthModule } from './auth/auth.module';
-import { QueryFailedFilter } from './common/query-failed.filter';
+import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { ExamResultsModule } from './exam-results/exam-results.module';
 import { ExamSessionsModule } from './exam-sessions/exam-sessions.module';
 import { HealthController } from './health.controller';
@@ -28,7 +28,6 @@ import { UsersModule } from './users/users.module';
         database: config.get<string>('DB_NAME', 'skillpass_db'),
         autoLoadEntities: true,
         synchronize: config.get<string>('DB_SYNCHRONIZE', 'true') === 'true',
-        timezone: 'Z',
         charset: 'utf8mb4'
       })
     }),
@@ -41,6 +40,6 @@ import { UsersModule } from './users/users.module';
     ExamResultsModule
   ],
   controllers: [HealthController],
-  providers: [SeedService, { provide: APP_FILTER, useClass: QueryFailedFilter }]
+  providers: [SeedService, { provide: APP_FILTER, useClass: AllExceptionsFilter }]
 })
 export class AppModule {}

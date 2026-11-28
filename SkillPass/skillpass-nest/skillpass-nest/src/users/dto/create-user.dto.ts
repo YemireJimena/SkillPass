@@ -7,10 +7,16 @@ const trimLower = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 export class CreateUserDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty({ message: 'fullName must not be empty' })
+  @MaxLength(100)
+  fullName: string;
+
   @Transform(trimLower)
-  @IsEmail({}, { message: 'email must be a valid email address' })
-  @MaxLength(255)
-  email: string;
+  @IsEmail({}, { message: 'emailAddress must be a valid email address' })
+  @MaxLength(100)
+  emailAddress: string;
 
   @IsString()
   @MinLength(8, { message: 'password must be at least 8 characters long' })
@@ -19,19 +25,7 @@ export class CreateUserDto {
   @Matches(/\d/, { message: 'password must contain at least one number' })
   password: string;
 
-  @Transform(trim)
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(100)
-  firstName: string;
-
-  @Transform(trim)
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(100)
-  lastName: string;
-
   @IsOptional()
-  @IsEnum(Role, { message: `role must be one of: ${Object.values(Role).join(', ')}` })
-  role?: Role;
+  @IsEnum(Role, { message: `userRole must be one of: ${Object.values(Role).join(', ')}` })
+  userRole?: Role;
 }

@@ -1,9 +1,14 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
+/**
+ * Lab 5 sends TotalScore / percentageScore / QualificationStatus from the client; here the server
+ * calculates them from the recorded answers, so a score can never be forged.
+ */
 export class CreateExamResultDto {
-  @IsUUID(undefined, { message: 'examSessionId must be a valid UUID' })
-  examSessionId: string;
+  @IsInt({ message: 'sessionId must be an integer' })
+  @Min(1)
+  sessionId: number;
 
   /** Evaluators and administrators only. */
   @IsOptional()

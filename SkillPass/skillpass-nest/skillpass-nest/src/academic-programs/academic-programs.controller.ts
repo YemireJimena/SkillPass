@@ -6,14 +6,12 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
+  ParseIntPipe,
   Patch,
   Post,
-  Query
+  Put
 } from '@nestjs/common';
-import { AuthUser } from '../auth/auth-user.interface';
-import { CurrentUser, Roles } from '../auth/decorators';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { Public, Roles } from '../auth/decorators';
 import { Role } from '../common/enums';
 import { AcademicProgramsService } from './academic-programs.service';
 import { CreateAcademicProgramDto } from './dto/create-academic-program.dto';
@@ -29,26 +27,34 @@ export class AcademicProgramsController {
     return this.service.create(dto);
   }
 
+  @Public()
   @Get()
-  findAll(@CurrentUser() actor: AuthUser, @Query() query: PaginationQueryDto) {
-    return this.service.findAll(actor, query);
+  findAll() {
+    return this.service.findAll();
   }
 
+  @Public()
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() actor: AuthUser) {
-    return this.service.findOne(id, actor);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.service.findOne(id);
+  }
+
+  @Put(':id')
+  @Roles(Role.Admin)
+  replace(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateAcademicProgramDto) {
+    return this.service.replace(id, dto);
   }
 
   @Patch(':id')
   @Roles(Role.Admin)
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAcademicProgramDto) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateAcademicProgramDto) {
     return this.service.update(id, dto);
   }
 
   @Delete(':id')
   @Roles(Role.Admin)
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseUUIDPipe) id: string) {
+  remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);
   }
 }

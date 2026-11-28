@@ -1,70 +1,54 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  OneToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { AcademicProgram } from '../academic-programs/academic-program.entity';
 import { ExamMode, SessionStatus } from '../common/enums';
 import { ExamResult } from '../exam-results/exam-result.entity';
 import { QuestionLog } from '../question-logs/question-log.entity';
 import { User } from '../users/user.entity';
 
+// Column names follow the Lab 4 data dictionary (Exam Session table).
 @Entity('exam_sessions')
 export class ExamSession {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn('increment', { name: 'SessionID' })
+  sessionId: number;
 
-  @Column({ name: 'user_id', type: 'varchar', length: 36 })
-  userId: string;
+  @Column({ name: 'UserID', type: 'int' })
+  userId: number;
 
   @ManyToOne(() => User, (user) => user.examSessions, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'user_id' })
+  @JoinColumn({ name: 'UserID' })
   user: User;
 
-  @Column({ name: 'academic_program_id', type: 'varchar', length: 36 })
-  academicProgramId: string;
+  @Column({ name: 'TargetProgramID', type: 'int' })
+  targetProgramId: number;
 
   @ManyToOne(() => AcademicProgram, (program) => program.examSessions, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'academic_program_id' })
-  academicProgram: AcademicProgram;
+  @JoinColumn({ name: 'TargetProgramID' })
+  targetProgram: AcademicProgram;
 
-  @Column({ type: 'enum', enum: ExamMode })
-  mode: ExamMode;
+  /** Practice | Official */
+  @Column({ name: 'ExamMode', type: 'varchar', length: 15 })
+  examMode: ExamMode;
 
-  @Column({ type: 'enum', enum: SessionStatus, default: SessionStatus.InProgress })
-  status: SessionStatus;
+  @Column({ name: 'StartTime', type: 'datetime', precision: 3 })
+  startTime: Date;
 
-  @Column({ name: 'total_questions', type: 'smallint' })
-  totalQuestions: number;
+  @Column({ name: 'EndTime', type: 'datetime', precision: 3, nullable: true })
+  endTime: Date | null;
 
-  @Column({ name: 'started_at', type: 'datetime', precision: 3 })
-  startedAt: Date;
+  /** Ongoing | Completed */
+  @Column({ name: 'SessionStatus', type: 'varchar', length: 15, default: SessionStatus.Ongoing })
+  sessionStatus: SessionStatus;
 
-  @Column({ name: 'expires_at', type: 'datetime', precision: 3 })
-  expiresAt: Date;
-
-  @Column({ name: 'completed_at', type: 'datetime', precision: 3, nullable: true })
-  completedAt: Date | null;
+  /** Timer deadline. Only OFFICIAL sessions are timed; practice sessions are un-timed (null). */
+  @Column({ name: 'ExpiresAt', type: 'datetime', precision: 3, nullable: true })
+  expiresAt: Date | null;
 
   /**
    * MySQL has no partial unique indexes. This holds "userId:programId" only while an OFFICIAL session
-   * is in progress (NULL otherwise), so its UNIQUE constraint allows one open official session per
-   * user per program.
+   * is Ongoing (NULL otherwise), so its UNIQUE constraint allows one open official session per user per program.
    */
-  @Column({ name: 'open_official_key', type: 'varchar', length: 80, nullable: true, unique: true })
+  @Column({ name: 'OpenOfficialKey', type: 'varchar', length: 80, nullable: true, unique: true })
   openOfficialKey: string | null;
-
-  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 3 })
-  updatedAt: Date;
 
   @OneToMany(() => QuestionLog, (log) => log.examSession)
   questionLogs: QuestionLog[];

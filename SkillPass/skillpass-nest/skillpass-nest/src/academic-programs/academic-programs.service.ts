@@ -1,10 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
-import { AuthUser } from '../auth/auth-user.interface';
-import { Role } from '../common/enums';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
-import { toPage } from '../common/helpers';
+import { Repository } from 'typeorm';
 import { AcademicProgram } from './academic-program.entity';
 import { CreateAcademicProgramDto } from './dto/create-academic-program.dto';
 import { UpdateAcademicProgramDto } from './dto/update-academic-program.dto';
@@ -13,62 +9,67 @@ import { UpdateAcademicProgramDto } from './dto/update-academic-program.dto';
 export class AcademicProgramsService {
   constructor(@InjectRepository(AcademicProgram) private readonly programs: Repository<AcademicProgram>) {}
 
-  private async assertUnique(code?: string, name?: string, exceptId?: string) {
-    if (code) {
-      const found = await this.programs.findOne({ where: { code } });
-      if (found && found.id !== exceptId) {
-        throw new ConflictException(`An academic program with code "${code}" already exists`);
+  private async assertUnique(programCode?: string, programName?: string, exceptId?: number) {
+    if (programCode) {
+      const found = await this.programs.findOne({ where: { programCode } });
+      if (found && found.programId !== exceptId) {
+        throw new ConflictException(`An academic program with code '${programCode}' already exists.`);
       }
     }
-    if (name) {
-      const found = await this.programs.findOne({ where: { name } });
-      if (found && found.id !== exceptId) {
-        throw new ConflictException(`An academic program named "${name}" already exists`);
+    if (programName) {
+      const found = await this.programs.findOne({ where: { programName } });
+      if (found && found.programId !== exceptId) {
+        throw new ConflictException(`An academic program named '${programName}' already exists.`);
       }
     }
   }
 
-  async create(dto: CreateAcademicProgramDto) {
-    await this.assertUnique(dto.code, dto.name);
-    return this.programs.save(this.programs.create(dto));
-  }
-
-  async findAll(actor: AuthUser, query: PaginationQueryDto) {
-    // Only administrators can see inactive programs.
-    const where: FindOptionsWhere<AcademicProgram> = actor.role === Role.Admin ? {} : { isActive: true };
-    const [items, total] = await this.programs.findAndCount({
-      where,
-      order: { name: 'ASC' },
-      skip: (query.page - 1) * query.limit,
-      take: query.limit
-    });
-    return toPage(items, total, query.page, query.limit);
-  }
-
-  async findOne(id: string, actor: AuthUser) {
-    const program = await this.programs.findOne({ where: { id } });
-    if (!program || (!program.isActive && actor.role !== Role.Admin)) {
-      throw new NotFoundException(`Academic program ${id} not found`);
+  private async getOrFail(id: number) {
+    const program = await this.programs.findOne({ where: { programId: id } });
+    if (!program) {
+      throw new NotFoundException(`No academic program exists with Program ID ${id}.`);
     }
     return program;
   }
 
-  async update(id: string, dto: UpdateAcademicProgramDto) {
-    const program = await this.programs.findOne({ where: { id } });
-    if (!program) {
-      throw new NotFoundException(`Academic program ${id} not found`);
-    }
-    await this.assertUnique(dto.code, dto.name, id);
+  async create(dto: CreateAcademicProgramDto) {
+    await this.assertUnique(dto.programCode, dto.programName);
+    return this.programs.save(this.programs.create(dto));
+  }
+
+  findAll() {
+    return this.programs.find({ order: { programName: 'ASC' } });
+  }
+
+  findOne(id: number) {
+    return this.getOrFail(id);
+  }
+
+  /** PUT: completely replaces the record. Optional fields that are omitted go back to their defaults. */
+  async replace(id: number, dto: CreateAcademicProgramDto) {
+    const program = await this.getOrFail(id);
+    await this.assertUnique(dto.programCode, dto.programName, id);
+    program.programCode = dto.programCode;
+    program.programName = dto.programName;
+    program.cutoffScore = dto.cutoffScore;
+    program.questionBankCategory = dto.questionBankCategory ?? 9;
+    program.difficulty = dto.difficulty ?? null;
+    program.questionCount = dto.questionCount ?? 10;
+    program.timeLimitMinutes = dto.timeLimitMinutes ?? 30;
+    return this.programs.save(program);
+  }
+
+  /** PATCH: updates only the supplied fields. */
+  async update(id: number, dto: UpdateAcademicProgramDto) {
+    const program = await this.getOrFail(id);
+    await this.assertUnique(dto.programCode, dto.programName, id);
     Object.assign(program, dto);
     return this.programs.save(program);
   }
 
-  async remove(id: string) {
-    const program = await this.programs.findOne({ where: { id } });
-    if (!program) {
-      throw new NotFoundException(`Academic program ${id} not found`);
-    }
-    // If exams already use it, the DB refuses and QueryFailedFilter returns a 409 (deactivate it instead).
+  async remove(id: number) {
+    const program = await this.getOrFail(id);
+    // If exam sessions use it, the DB refuses and AllExceptionsFilter returns a 409.
     await this.programs.remove(program);
   }
 }

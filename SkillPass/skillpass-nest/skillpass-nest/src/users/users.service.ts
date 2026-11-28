@@ -5,7 +5,6 @@ import * as bcrypt from 'bcryptjs';
 import { FindOptionsWhere, Repository } from 'typeorm';
 import { AuthUser } from '../auth/auth-user.interface';
 import { Role } from '../common/enums';
-import { toPage } from '../common/helpers';
 import { CreateUserDto } from './dto/create-user.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -28,90 +27,87 @@ export class UsersService {
     return safe;
   }
 
-  async create(dto: CreateUserDto) {
-    const existing = await this.users.findOne({ where: { email: dto.email } });
+  /** Public sign-up creates Applicants. Only an Admin can create Evaluator/Admin accounts. */
+  async create(dto: CreateUserDto, actor?: AuthUser) {
+    const role = dto.userRole ?? Role.Applicant;
+    if (role !== Role.Applicant && actor?.role !== Role.Admin) {
+      throw new ForbiddenException('Only administrators can create Evaluator or Admin accounts');
+    }
+    const existing = await this.users.findOne({ where: { emailAddress: dto.emailAddress } });
     if (existing) {
-      throw new ConflictException('Email is already registered');
+      throw new ConflictException(`The email address '${dto.emailAddress}' is already registered.`);
     }
     const user = this.users.create({
-      email: dto.email,
+      fullName: dto.fullName,
+      emailAddress: dto.emailAddress,
       passwordHash: await bcrypt.hash(dto.password, this.saltRounds),
-      firstName: dto.firstName,
-      lastName: dto.lastName,
-      role: dto.role ?? Role.Applicant
+      userRole: role
     });
     return this.toPublic(await this.users.save(user));
   }
 
   /** Used by login only: loads the hidden password hash. */
-  findByEmailWithPassword(email: string): Promise<User | null> {
+  findByEmailWithPassword(emailAddress: string): Promise<User | null> {
     return this.users
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
-      .where('user.email = :email', { email })
+      .where('user.emailAddress = :emailAddress', { emailAddress })
       .getOne();
   }
 
-  async findAll(query: ListUsersQueryDto) {
+  findAll(query: ListUsersQueryDto) {
     const where: FindOptionsWhere<User> = {};
-    if (query.role) {
-      where.role = query.role;
-    }
-    const [items, total] = await this.users.findAndCount({
-      where,
-      order: { createdAt: 'DESC' },
-      skip: (query.page - 1) * query.limit,
-      take: query.limit
-    });
-    return toPage(items, total, query.page, query.limit);
+    if (query.userRole) where.userRole = query.userRole;
+    return this.users.find({ where, order: { userId: 'ASC' } });
   }
 
-  private assertAccess(id: string, actor: AuthUser) {
+  private assertAccess(id: number, actor: AuthUser) {
     if (actor.role !== Role.Admin && actor.id !== id) {
       throw new ForbiddenException('You can only access your own account');
     }
   }
 
-  async findOne(id: string, actor: AuthUser) {
+  async findOne(id: number, actor: AuthUser) {
     this.assertAccess(id, actor);
-    const user = await this.users.findOne({ where: { id } });
+    const user = await this.users.findOne({ where: { userId: id } });
     if (!user) {
-      throw new NotFoundException(`User ${id} not found`);
+      throw new NotFoundException(`No user exists with User ID ${id}.`);
     }
     return user;
   }
 
-  async update(id: string, dto: UpdateUserDto, actor: AuthUser) {
+  async update(id: number, dto: UpdateUserDto, actor: AuthUser) {
     this.assertAccess(id, actor);
-    if (dto.role !== undefined && actor.role !== Role.Admin) {
+    if (dto.userRole !== undefined && actor.role !== Role.Admin) {
       throw new ForbiddenException('Only administrators can change roles');
     }
-    const user = await this.users.findOne({ where: { id } });
+    const user = await this.users.findOne({ where: { userId: id } });
     if (!user) {
-      throw new NotFoundException(`User ${id} not found`);
+      throw new NotFoundException(`No user exists with User ID ${id}.`);
     }
-    if (dto.email && dto.email !== user.email) {
-      const taken = await this.users.findOne({ where: { email: dto.email } });
+    if (dto.emailAddress && dto.emailAddress !== user.emailAddress) {
+      const taken = await this.users.findOne({ where: { emailAddress: dto.emailAddress } });
       if (taken) {
-        throw new ConflictException('Email is already registered');
+        throw new ConflictException(`The email address '${dto.emailAddress}' is already registered.`);
       }
-      user.email = dto.email;
+      user.emailAddress = dto.emailAddress;
     }
-    if (dto.firstName !== undefined) user.firstName = dto.firstName;
-    if (dto.lastName !== undefined) user.lastName = dto.lastName;
-    if (dto.role !== undefined) user.role = dto.role;
+    if (dto.fullName !== undefined) user.fullName = dto.fullName;
+    if (dto.userRole !== undefined) user.userRole = dto.userRole;
     if (dto.password !== undefined) user.passwordHash = await bcrypt.hash(dto.password, this.saltRounds);
     return this.toPublic(await this.users.save(user));
   }
 
-  async remove(id: string, actor: AuthUser) {
+  /** Deactivates the account (soft delete): exam history is kept and the user can no longer log in. */
+  async deactivate(id: number, actor: AuthUser) {
     if (id === actor.id) {
-      throw new BadRequestException('You cannot delete your own account');
+      throw new BadRequestException('You cannot deactivate your own account');
     }
-    const user = await this.users.findOne({ where: { id } });
+    const user = await this.users.findOne({ where: { userId: id } });
     if (!user) {
-      throw new NotFoundException(`User ${id} not found`);
+      throw new NotFoundException(`No user exists with User ID ${id}.`);
     }
-    await this.users.remove(user); // FK errors (user has exams) become a 409 via QueryFailedFilter
+    user.isActive = false;
+    await this.users.save(user);
   }
 }

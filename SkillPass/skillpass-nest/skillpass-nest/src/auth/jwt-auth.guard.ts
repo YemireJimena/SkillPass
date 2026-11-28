@@ -3,7 +3,10 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { IS_PUBLIC_KEY } from './decorators';
 
-/** Applied globally: every route needs a valid Bearer token unless marked @Public(). */
+/**
+ * Applied globally. Every route needs a valid Bearer token (401 otherwise) unless marked @Public().
+ * Verifies the signature and expiry; the role check happens afterwards in RolesGuard.
+ */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -16,21 +19,20 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass()
     ]);
-    if (isPublic) {
-      return true;
-    }
-
     const request = context.switchToHttp().getRequest();
     const [type, token] = String(request.headers.authorization ?? '').split(' ');
+
     if (type !== 'Bearer' || !token) {
-      throw new UnauthorizedException('Missing or malformed Authorization header');
+      if (isPublic) return true;
+      throw new UnauthorizedException('Missing or invalid authorization token');
     }
 
     try {
       const payload = await this.jwtService.verifyAsync(token);
-      request.user = { id: payload.sub, email: payload.email, role: payload.role };
+      request.user = { id: Number(payload.sub), email: payload.email, role: payload.role };
     } catch {
-      throw new UnauthorizedException('Invalid or expired token');
+      if (isPublic) return true;
+      throw new UnauthorizedException('Missing or invalid authorization token');
     }
     return true;
   }

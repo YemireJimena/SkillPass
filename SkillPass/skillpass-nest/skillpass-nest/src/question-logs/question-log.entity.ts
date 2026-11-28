@@ -1,59 +1,49 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  Unique,
-  UpdateDateColumn
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import { ExamSession } from '../exam-sessions/exam-session.entity';
 
+// Column names follow the Lab 4 data dictionary (Question Log table).
 @Entity('question_logs')
-@Unique('uq_question_logs_session_index', ['examSessionId', 'questionIndex'])
+@Unique('uq_question_logs_session_question', ['sessionId', 'externalQuestionId'])
 export class QuestionLog {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn('increment', { name: 'LogID' })
+  logId: number;
 
-  @Column({ name: 'exam_session_id', type: 'varchar', length: 36 })
-  examSessionId: string;
+  @Column({ name: 'SessionID', type: 'int' })
+  sessionId: number;
 
   @ManyToOne(() => ExamSession, (session) => session.questionLogs, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'exam_session_id' })
+  @JoinColumn({ name: 'SessionID' })
   examSession: ExamSession;
 
-  @Column({ name: 'question_index', type: 'smallint' })
-  questionIndex: number;
+  @Column({ name: 'ExternalQuestionID', type: 'varchar', length: 50 })
+  externalQuestionId: string;
 
-  @Column({ name: 'question_text', type: 'text' })
-  questionText: string;
+  @Column({ name: 'SubjectCategory', type: 'varchar', length: 150, nullable: true })
+  subjectCategory: string | null;
 
-  @Column({ type: 'varchar', length: 150, nullable: true })
-  category: string | null;
-
-  @Column({ type: 'varchar', length: 10, nullable: true })
-  difficulty: string | null;
-
-  /** Never sent to the exam taker while the session is in progress. */
-  @Column({ name: 'correct_answer', type: 'text' })
-  correctAnswer: string;
-
-  @Column({ type: 'json' })
-  options: string[];
-
-  @Column({ name: 'selected_answer', type: 'text', nullable: true })
+  @Column({ name: 'SelectedAnswer', type: 'text', nullable: true })
   selectedAnswer: string | null;
 
-  @Column({ name: 'is_correct', type: 'boolean', nullable: true })
+  /** Kept on the server; never sent to the exam taker while the session is Ongoing. */
+  @Column({ name: 'CorrectAnswer', type: 'text' })
+  correctAnswer: string;
+
+  @Column({ name: 'IsCorrect', type: 'boolean', nullable: true })
   isCorrect: boolean | null;
 
-  @Column({ name: 'answered_at', type: 'datetime', precision: 3, nullable: true })
+  // The fields below are not in the Lab 4 dictionary; they store the question served to the applicant.
+  @Column({ name: 'QuestionIndex', type: 'smallint' })
+  questionIndex: number;
+
+  @Column({ name: 'QuestionText', type: 'text' })
+  questionText: string;
+
+  @Column({ name: 'Difficulty', type: 'varchar', length: 10, nullable: true })
+  difficulty: string | null;
+
+  @Column({ name: 'Options', type: 'json' })
+  options: string[];
+
+  @Column({ name: 'AnsweredAt', type: 'datetime', precision: 3, nullable: true })
   answeredAt: Date | null;
-
-  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 3 })
-  updatedAt: Date;
 }
