@@ -1,49 +1,12 @@
 {
   "info": {
+    "_postman_id": "6b4768c6-e492-44ed-9bf7-f3bdf179f1e7",
     "name": "SkillPass API",
     "description": "Start the server, then run the folders in order (Collection Runner).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58066160",
+    "_collection_link": "https://go.postman.co/collection/58066160-6b4768c6-e492-44ed-9bf7-f3bdf179f1e7?source=collection_link"
   },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{token}}",
-        "type": "string"
-      }
-    ]
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:3000/api/v1"
-    },
-    {
-      "key": "adminEmail",
-      "value": "admin@skillpass.local"
-    },
-    {
-      "key": "adminPassword",
-      "value": "Admin12345"
-    },
-    {
-      "key": "applicantEmail",
-      "value": "student@test.com"
-    },
-    {
-      "key": "applicantPassword",
-      "value": "Test12345"
-    },
-    {
-      "key": "token",
-      "value": ""
-    },
-    {
-      "key": "adminToken",
-      "value": ""
-    }
-  ],
   "item": [
     {
       "name": "1. Health",
@@ -62,6 +25,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -72,11 +38,9 @@
               "path": [
                 "health"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -97,6 +61,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
               {
@@ -104,15 +71,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"fullName\": \"Juan Dela Cruz\",\n  \"emailAddress\": \"{{applicantEmail}}\",\n  \"password\": \"{{applicantPassword}}\"\n}",
@@ -122,10 +80,17 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "POST /auth/login (Admin)",
@@ -142,6 +107,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
               {
@@ -149,16 +117,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"emailAddress\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
@@ -168,34 +126,6 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            }
-          }
-        },
-        {
-          "name": "POST /auth/login (Applicant)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.collectionVariables.set('token', pm.response.json().accessToken);",
-                  "pm.collectionVariables.set('userId', pm.response.json().user.userId);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
               "host": [
@@ -205,20 +135,55 @@
                 "auth",
                 "login"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/login (Applicant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });\npm.collectionVariables.set('token', pm.response.json().accessToken);\npm.collectionVariables.set('userId', pm.response.json().user.userId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
             },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"emailAddress\": \"{{applicantEmail}}\",\n  \"password\": \"{{applicantPassword}}\"\n}",
+              "raw": "{\n  \"emailAddress\": \"Norym@Gmail.com\",\n  \"password\": \"Norym123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /auth/me",
@@ -246,7 +211,8 @@
                 "me"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-sessions WITHOUT token (expect 401)",
@@ -262,6 +228,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -272,10 +241,19 @@
               "path": [
                 "exam-sessions"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const reqName = pm.info.requestName;\r\n\r\nif (reqName.includes('WITHOUT token')) {\r\n    pm.request.auth.clear();\r\n} else if (reqName.includes('(Admin)')) {\r\n    pm.collectionVariables.set('activeToken', pm.collectionVariables.get('adminToken'));\r\n} else {\r\n    pm.collectionVariables.set('activeToken', pm.collectionVariables.get('token'));\r\n}"
+            ]
           }
         }
       ]
@@ -298,31 +276,6 @@
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Eva Luator\",\n  \"emailAddress\": \"evaluator{{$randomInt}}@test.com\",\n  \"password\": \"Test12345\",\n  \"userRole\": \"Evaluator\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -332,8 +285,34 @@
                   "type": "string"
                 }
               ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Eva Luator\",\n  \"emailAddress\": \"evaluator{{$randomInt}}@test.com\",\n  \"password\": \"Test12345\",\n  \"userRole\": \"Evaluator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /users (Admin)",
@@ -359,18 +338,9 @@
               "path": [
                 "users"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /users/:id (Admin)",
@@ -397,18 +367,9 @@
                 "users",
                 "{{newUserId}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "PATCH /users/:id (Admin)",
@@ -424,32 +385,6 @@
             }
           ],
           "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/users/{{newUserId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                "{{newUserId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Eva Updated\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -459,8 +394,35 @@
                   "type": "string"
                 }
               ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Eva Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUserId}}"
+              ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -484,6 +446,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -494,11 +459,9 @@
               "path": [
                 "academic-programs"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /academic-programs/:id (public)",
@@ -514,6 +477,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -525,11 +491,9 @@
                 "academic-programs",
                 "{{programId}}"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "POST /academic-programs (Admin)",
@@ -539,8 +503,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.collectionVariables.set('newProgramId', pm.response.json().programId);"
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });\npm.collectionVariables.set('newProgramId', pm.response.json().programId);"
                 ]
               }
             }
@@ -553,6 +516,15 @@
                 "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"programCode\": \"BSA\",\n  \"programName\": \"Business and Accountancy\",\n  \"cutoffScore\": 70.00,\n  \"questionBankCategory\": 13,\n  \"questionCount\": 5,\n  \"timeLimitMinutes\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/academic-programs",
               "host": [
@@ -561,27 +533,9 @@
               "path": [
                 "academic-programs"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"programCode\": \"T{{$randomInt}}\",\n  \"programName\": \"Test Program {{$randomInt}}\",\n  \"cutoffScore\": 70.00,\n  \"questionBankCategory\": 9,\n  \"questionCount\": 5,\n  \"timeLimitMinutes\": 15\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "PUT /academic-programs/:id (Admin - replace)",
@@ -604,16 +558,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/academic-programs/{{newProgramId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "academic-programs",
-                "{{newProgramId}}"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programCode\": \"R{{$randomInt}}\",\n  \"programName\": \"Replaced Program {{$randomInt}}\",\n  \"cutoffScore\": 78.50\n}",
@@ -623,17 +567,18 @@
                 }
               }
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
+            "url": {
+              "raw": "{{baseUrl}}/academic-programs/{{newProgramId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "academic-programs",
+                "{{newProgramId}}"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "PATCH /academic-programs/:id (Admin)",
@@ -656,16 +601,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/academic-programs/{{newProgramId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "academic-programs",
-                "{{newProgramId}}"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cutoffScore\": 80\n}",
@@ -675,17 +610,18 @@
                 }
               }
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
+            "url": {
+              "raw": "{{baseUrl}}/academic-programs/{{newProgramId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "academic-programs",
+                "{{newProgramId}}"
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -718,15 +654,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-sessions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-sessions"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"targetProgramId\": {{programId}},\n  \"examMode\": \"Practice\"\n}",
@@ -735,8 +662,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-sessions"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-sessions",
@@ -763,7 +700,8 @@
                 "exam-sessions"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-sessions/:id",
@@ -791,7 +729,8 @@
                 "{{sessionId}}"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "POST /exam-sessions (Official)",
@@ -815,15 +754,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-sessions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-sessions"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"targetProgramId\": {{programId}},\n  \"examMode\": \"Official\"\n}",
@@ -832,8 +762,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-sessions"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "POST /exam-sessions (Official again - expect 409)",
@@ -856,15 +796,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-sessions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-sessions"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"targetProgramId\": {{programId}},\n  \"examMode\": \"Official\"\n}",
@@ -873,8 +804,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-sessions"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "PATCH /exam-sessions/:id (mark Completed)",
@@ -897,6 +838,15 @@
                 "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionStatus\": \"Completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/exam-sessions/{{officialSessionId}}",
               "host": [
@@ -906,17 +856,9 @@
                 "exam-sessions",
                 "{{officialSessionId}}"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sessionStatus\": \"Completed\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -945,15 +887,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/question-logs",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "question-logs"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sessionId\": {{sessionId}},\n  \"externalQuestionId\": {{extQ1Json}},\n  \"selectedAnswer\": {{opt1Json}}\n}",
@@ -962,8 +895,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-logs"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /question-logs",
@@ -996,7 +939,8 @@
                 }
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /question-logs/:id",
@@ -1024,7 +968,8 @@
                 "{{logId}}"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "PATCH /question-logs/:id (change answer)",
@@ -1047,6 +992,15 @@
                 "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selectedAnswer\": {{opt2Json}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/question-logs/{{logId}}",
               "host": [
@@ -1056,17 +1010,9 @@
                 "question-logs",
                 "{{logId}}"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"selectedAnswer\": {{opt2Json}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -1095,15 +1041,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-results",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-results"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sessionId\": {{sessionId}}\n}",
@@ -1112,8 +1049,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-results"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "POST /exam-results (again - expect 409)",
@@ -1136,15 +1083,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-results",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-results"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sessionId\": {{sessionId}}\n}",
@@ -1153,8 +1091,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-results"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "POST /exam-results (Official session)",
@@ -1178,15 +1126,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-results",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-results"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sessionId\": {{officialSessionId}}\n}",
@@ -1195,8 +1134,18 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-results"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-results?status= (Admin)",
@@ -1212,6 +1161,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1228,18 +1187,9 @@
                   "value": "PracticeOnly"
                 }
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-results as Applicant (expect 403)",
@@ -1266,7 +1216,8 @@
                 "exam-results"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-results/mine",
@@ -1294,7 +1245,8 @@
                 "mine"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /exam-results/:id",
@@ -1322,7 +1274,8 @@
                 "{{resultId}}"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "PATCH /exam-results/:id (Admin remarks)",
@@ -1338,32 +1291,6 @@
             }
           ],
           "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/exam-results/{{resultId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "exam-results",
-                "{{resultId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"evaluatorRemarks\": \"Reviewed by admin\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1373,8 +1300,35 @@
                   "type": "string"
                 }
               ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"evaluatorRemarks\": \"Reviewed by admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exam-results/{{resultId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "exam-results",
+                "{{resultId}}"
+              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "GET /verify/:hash (public)",
@@ -1390,6 +1344,9 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1401,11 +1358,9 @@
                 "verify",
                 "{{verificationHash}}"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -1437,18 +1392,9 @@
                 "question-logs",
                 "{{logId}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "DELETE /exam-results/:id",
@@ -1475,18 +1421,9 @@
                 "exam-results",
                 "{{resultId}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "DELETE /exam-sessions/:id (practice)",
@@ -1513,18 +1450,9 @@
                 "exam-sessions",
                 "{{sessionId}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "DELETE /exam-sessions/:id (official)",
@@ -1551,18 +1479,9 @@
                 "exam-sessions",
                 "{{officialSessionId}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "DELETE /academic-programs/:id",
@@ -1589,18 +1508,9 @@
                 "academic-programs",
                 "{{newProgramId}}"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "DELETE /users/:id (deactivate)",
@@ -1619,28 +1529,111 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{newUserId}}",
+              "raw": "{{baseUrl}}/users/3",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "users",
-                "{{newUserId}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
+                "3"
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{activeToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@skillpass.local"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin12345"
+    },
+    {
+      "key": "applicantEmail",
+      "value": "student@test.com"
+    },
+    {
+      "key": "applicantPassword",
+      "value": "Test12345"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "newUserId",
+      "value": ""
+    },
+    {
+      "key": "programId",
+      "value": ""
+    },
+    {
+      "key": "newProgramId",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "extQ1Json",
+      "value": ""
+    },
+    {
+      "key": "opt1Json",
+      "value": ""
+    },
+    {
+      "key": "opt2Json",
+      "value": ""
+    },
+    {
+      "key": "officialSessionId",
+      "value": ""
+    },
+    {
+      "key": "logId",
+      "value": ""
+    },
+    {
+      "key": "resultId",
+      "value": ""
+    },
+    {
+      "key": "verificationHash",
+      "value": ""
+    },
+    {
+      "key": "activeToken",
+      "value": ""
     }
   ]
 }
